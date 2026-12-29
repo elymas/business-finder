@@ -71,6 +71,8 @@ pnpm publish:check
 
 ## 장애 대응
 
+네트워크가 일시적으로 끊기거나 GitHub가 일부 서버 오류를 반환하면 같은 게시 실행 안에서 2초, 8초 간격으로 최대 두 번 더 시도한다. 매번 원본과 원격 공개본을 다시 확인한다. 쓰기는 끝났지만 응답만 사라진 경우에는 `공개본 일치 확인`으로 마친다. 재시도 중 원본이 달라지거나 대상 파일에 다른 수정이 들어오면 덮어쓰지 않는다. 인증 거부, 버전 충돌, 형식 오류에는 재시도하지 않는다.
+
 - **새 커밋이 없다면** 원본 폴더의 `logs/launchd.out.log`와 `logs/launchd.err.log`에서 `[Pages]`를 찾는다. 게시 단계가 실패해도 수집 결과와 수집의 종료 코드는 유지한다. 로그인, 네트워크, 원본 형식과 잠금 상태를 확인한다. 원인을 해결한 뒤 `pnpm publish:check`와 `pnpm publish:data`로 수집 없이 재시도한다. 다음 정상 실행 역시 전체 공개 데이터를 다시 비교한다.
 - **충돌이 났다면** 자동 덮어쓰기를 하지 않는다. GitHub에 더 최근의 파일이 있는지 확인한 후 공개본과 원본을 대조한다.
 - **커밋은 있고 웹이 그대로라면** [Actions 배포 이력](https://github.com/elymas/business-finder/actions/workflows/deploy.yml)에서 해당 커밋을 확인한다. GitHub 쪽 빌드가 실패하면 새 데이터 커밋은 공개 저장소에 남고 웹은 직전 성공본을 유지한다. 로컬에서 `pnpm test`, `pnpm build`, `pnpm test:e2e --project=chromium`으로 재현한다. 수정 사항을 푸시하거나, 일시적 장애인 경우 같은 워크플로를 다시 실행한다.
@@ -81,5 +83,5 @@ pnpm publish:check
 `astro.config.mjs`의 `site`는 `https://elymas.github.io`, `base`는 `/business-finder`이다. 저장소의 Pages 소스는 **GitHub Actions**로 설정한다. [워크플로](../.github/workflows/deploy.yml)는 `main`의 푸시 또는 수동 실행을 받는다. 빌드 작업은 읽기 권한으로 공개본과 코드만 검사한다. 배포 작업만 Pages 쓰기와 OIDC 권한을 가지며, 빌드한 `dist`만 게시한다. 동시 게시를 막고 실행 중인 배포를 중간에 취소하지 않는다.
 
 - [카드 편집](../src/data/editorial.ts)과 [검증할 가설](../src/data/questions.ts), [보고서 편집](../src/data/issues.ts), [출처 번역](../src/data/translations.json)은 자동 데이터와 분리한다. 새 호와 새 아이디어에는 기본 설명을 만든다. 순위가 수정되어 기존 해설의 전제와 맞지 않으면 해당 호의 기본 설명으로 돌아간다.
-- 테스트는 합성한 카드와 보고서만 사용한다. 실제 원본, 격리된 폴더, 데이터베이스, 캡처 파일, 로그를 테스트 자료로 커밋하지 않는다.
+- 변환과 게시 테스트는 합성한 카드와 보고서를 사용한다. 웹 테스트는 공개 데이터만 사용한다. 실제 원본, 격리된 폴더, 데이터베이스, 캡처 파일, 로그를 테스트 자료로 커밋하지 않는다.
 - 운영 시 참고할 공식 문서는 [GitHub Pages의 사용자 지정 워크플로](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages), [저장소 콘텐츠 API](https://docs.github.com/en/rest/repos/contents)와 [Astro의 GitHub Pages 배포 안내](https://docs.astro.build/en/guides/deploy/github/)다.

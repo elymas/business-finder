@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { publish, target, type Request } from '../scripts/publish.ts';
+import {
+  publish,
+  publishWithRetry,
+  TransientFailure,
+  target,
+  type Request,
+} from '../scripts/publish.ts';
 import { connect, disconnect, inspect, renderWrapper, type Runtime } from '../scripts/hook.ts';
 import { collect, serialize } from '../scripts/collect.ts';
 import { fixture, card, report } from './fixtures.ts';
@@ -75,6 +81,128 @@ test('loss of an old report, an incomplete tree or invalid remote content preven
   );
   assert.throws(() =>
     publish(start, { apply: true }, (p) => (p.startsWith('git/trees/') ? remote.request(p) : {})),
+  );
+});
+
+test('lost GitHub acknowledgement is verified from the remote without a duplicate write', async (t) => {
+  const { root } = fixture(t);
+  const next = collect(root);
+  const blank = simulate();
+  const accepted = simulate(next);
+  const delays: number[] = [];
+  const attempt = await publishWithRetry(
+    () => collect(root),
+    { apply: true, initialize: true },
+    (path, payload) => {
+      if (blank.calls.length) return accepted.request(path, payload);
+      const result = blank.request(path, payload);
+      if (payload) throw new TransientFailure('lost response');
+      return result;
+    },
+    async (ms) => {
+      delays.push(ms);
+    },
+  );
+  assert.equal(attempt.state, '공개본 일치 확인');
+  assert.equal(attempt.attempts, 2);
+  assert.deepEqual(delays, [2000]);
+  assert.equal(blank.calls.length + accepted.calls.length, 1);
+});
+
+test('retry only transient failures, with a bounded delay and no retries on conflicts or preflight', async (t) => {
+  const { root } = fixture(t);
+  const read = () => collect(root);
+  const remote = simulate();
+  const delays: number[] = [];
+  let reads = 0;
+  const flaky: Request = (path, payload) => {
+    if (++reads < 3) throw new TransientFailure('gateway failure');
+    return remote.request(path, payload);
+  };
+  const wait = async (ms: number) => {
+    delays.push(ms);
+  };
+  const attempt = await publishWithRetry(read, { apply: true, initialize: true }, flaky, wait);
+  assert.equal(attempt.attempts, 3);
+  assert.deepEqual(delays, [2000, 8000]);
+  assert.equal(remote.calls.length, 1);
+  const offline = () => {
+    throw new TransientFailure('offline');
+  };
+  delays.length = 0;
+  await assert.rejects(publishWithRetry(read, { apply: true }, offline, wait), /offline/);
+  assert.deepEqual(delays, [2000, 8000]);
+  delays.length = 0;
+  await assert.rejects(publishWithRetry(read, { apply: false }, offline, wait), /offline/);
+  const conflict = simulate(undefined, true);
+  await assert.rejects(
+    publishWithRetry(read, { apply: true, initialize: true }, conflict.request, wait),
+    /409/,
+  );
+  assert.deepEqual(delays, []);
+  assert.equal(conflict.calls.length, 1);
+});
+
+test('retry aborts on changes to the local source or an intervening remote version', async (t) => {
+  const { candidate, root } = fixture(t);
+  const read = () => collect(root);
+  const old = read();
+  const other = simulate(old);
+  await assert.rejects(
+    publishWithRetry(
+      read,
+      { apply: true },
+      () => {
+        throw new TransientFailure();
+      },
+      async () => {
+        writeFileSync(candidate, card().replace('점수: 3', '점수: 4'));
+      },
+    ),
+    /원본이 바뀌었습니다/,
+  );
+  const blank = simulate();
+  await assert.rejects(
+    publishWithRetry(
+      read,
+      { apply: true, initialize: true },
+      (path, payload) => {
+        if (blank.calls.length) return other.request(path, payload);
+        const result = blank.request(path, payload);
+        if (payload) throw new TransientFailure();
+        return result;
+      },
+      async () => {},
+    ),
+    /이미 공개본/,
+  );
+  let changed = false;
+  const replacement = 'd'.repeat(40);
+  await assert.rejects(
+    publishWithRetry(
+      read,
+      { apply: true },
+      (path, payload) => {
+        if (payload) {
+          if (changed) assert.fail('unexpected write');
+          changed = true;
+          throw new TransientFailure();
+        }
+        if (!changed) return other.request(path);
+        if (path.startsWith('git/trees/'))
+          return {
+            truncated: false,
+            tree: [{ type: 'blob', mode: '100644', path: target, sha: replacement }],
+          };
+        return {
+          encoding: 'base64',
+          content: Buffer.from(serialize(old)).toString('base64'),
+          sha: replacement,
+        };
+      },
+      async () => {},
+    ),
+    /재시도 중 바뀌었습니다/,
   );
 });
 

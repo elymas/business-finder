@@ -134,21 +134,40 @@ test('weekly selection, publication metadata, sources, links and historical issu
   await expect(page.locator('.sources li:visible')).toHaveCount(latest.signals.length);
   await page.locator('nav[aria-label="메인 메뉴"]').getByRole('link', { name: '주간 보고서' }).click();
   await expect(page.locator('.archive li')).toHaveCount(data.reports.length);
-  await open(page, 'reports/2026-W52/');
-  await page.locator('[data-publisher=bcg]').click();
-  await expect(page.locator('.sources li:visible')).toHaveCount(9);
-  await page.locator('[data-publisher=capgemini]').click();
-  await expect(page.locator('.sources li:visible')).toHaveCount(2);
-  await page.locator('[data-trend="D3"]').click();
-  await expect(page.locator('#source-theme')).toHaveValue('D3');
-  await expect(page.locator('.sources li:visible')).toHaveCount(6);
-  await page.locator('[data-publisher=bcg]').click();
-  await expect(page.locator('.sources li:visible')).toHaveCount(4);
-  await page.locator('#source-theme').selectOption('D5');
-  await expect(page.locator('[data-publisher=capgemini]')).toBeDisabled();
-  await expect(page.locator('.sources li:visible')).toHaveCount(1);
+  // A rerun can legitimately change the counts of any archived issue.
+  const sample = [...data.reports]
+    .reverse()
+    .find(
+      (r) =>
+        r.top.picks.length &&
+        new Set(r.signals.map((s) => s.firm)).size > 1 &&
+        new Set(r.signals.flatMap((s) => s.codes)).size > 1,
+    )!;
+  await open(page, 'reports/' + sample.week + '/');
+  const publishers = Array.from(new Set(sample.signals.map((s) => s.firm)));
+  const codes = Array.from(new Set(sample.signals.flatMap((s) => s.codes)));
+  const visible = page.locator('.sources li:visible');
+  const filter = (id: string) => page.locator('[data-publisher="' + id + '"]');
+  for (const id of publishers) {
+    await filter(id).click();
+    await expect(visible).toHaveCount(sample.signals.filter((s) => s.firm === id).length);
+  }
+  const [firstCode, secondCode] = codes;
+  const matching = sample.signals.filter((s) => s.codes.includes(firstCode));
+  await page.locator('[data-trend="' + firstCode + '"]').click();
+  await expect(page.locator('#source-theme')).toHaveValue(firstCode);
+  await expect(visible).toHaveCount(matching.length);
+  await filter(matching[0].firm).click();
+  await expect(visible).toHaveCount(matching.filter((s) => s.firm === matching[0].firm).length);
+  await page.locator('#source-theme').selectOption(secondCode);
+  const selected = sample.signals.filter((s) => s.codes.includes(secondCode));
+  await expect(visible).toHaveCount(selected.length);
+  for (const id of publishers) {
+    if (selected.some((s) => s.firm === id)) await expect(filter(id)).toBeEnabled();
+    else await expect(filter(id)).toBeDisabled();
+  }
   await page.locator('#source-theme').selectOption('');
-  await expect(page.locator('.sources li:visible')).toHaveCount(11);
+  await expect(visible).toHaveCount(sample.signals.length);
   await expect(page.locator('#quality')).toContainText('인용 불일치');
   await page.locator('.ranks a').first().click();
   await expect(page.locator('.idea-lead')).toBeVisible();

@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 import { collect, sourceDir, serialize, preventLoss } from './collect.ts';
 import { parseDataset, type Dataset } from '../src/lib/schema.ts';
 
@@ -10,6 +11,8 @@ const branch = 'main';
 // Never copy the source folder, push a working tree or run code from the remote.
 // The endpoint, branch and only writable path do not come from the Markdown.
 export type Request = (path: string, payload?: Record<string, unknown>) => unknown;
+export class TransientFailure extends Error {}
+
 export const github: Request = (path, payload) => {
   const argv = ['api', '--hostname', 'github.com', `repos/${repo}/${path}`];
   if (payload) argv.push('--method', 'PUT', '--input', '-');
@@ -22,7 +25,14 @@ export const github: Request = (path, payload) => {
   });
   if (response.error || response.status !== 0) {
     const status = response.stderr?.match(/HTTP (\d{3})/)?.[1];
-    throw new Error(`GitHub ${payload ? '쓰기' : '읽기'} 실패 (${status ?? '네트워크·인증 확인'})`);
+    const transient = status
+      ? /^(408|500|502|503|504)$/.test(status)
+      : (response.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT' ||
+        /error connecting to|connection (?:refused|reset)|timed? ?out|no such host|network is unreachable|unexpected EOF/i.test(
+          response.stderr ?? '',
+        );
+    const Failure = transient ? TransientFailure : Error;
+    throw new Failure(`GitHub ${payload ? '쓰기' : '읽기'} 실패 (${status ?? '네트워크·인증 확인'})`);
   }
   return JSON.parse(response.stdout);
 };
@@ -73,15 +83,52 @@ export function publish(
   return `갱신 커밋 ${result.commit.sha.slice(0, 10)}`;
 }
 
+// Re-read the remote after a lost response. Never overwrite an intervening
+// revision, and never submit an older snapshot after another collection starts.
+export async function publishWithRetry(
+  read: () => Dataset,
+  options: { apply: boolean; initialize?: boolean },
+  request: Request = github,
+  wait: (ms: number) => Promise<void> = delay,
+) {
+  const first = read();
+  const waits = [2000, 8000];
+  let initialRevision: string | null | undefined;
+  let attemptedWrite = false;
+  const guarded: Request = (path, payload) => {
+    if (initialRevision === undefined && path.startsWith('git/blobs/'))
+      initialRevision = path.slice('git/blobs/'.length);
+    if (payload) {
+      const revision = typeof payload.sha === 'string' ? payload.sha : null;
+      if (initialRevision !== undefined && initialRevision !== revision)
+        throw new Error('기존 공개본이 재시도 중 바뀌었습니다. 변경 내역을 확인하세요.');
+      initialRevision = revision;
+      attemptedWrite = true;
+    }
+    return request(path, payload);
+  };
+  for (let attempt = 0; ; attempt++) {
+    if (attempt && serialize(read()) !== serialize(first))
+      throw new Error('읽는 중 원본이 바뀌었습니다. 다시 확인하세요.');
+    try {
+      const result = publish(first, options, guarded);
+      const state = attemptedWrite && result === '변경 없음' ? '공개본 일치 확인' : result;
+      return { data: first, state, attempts: attempt + 1 };
+    } catch (error) {
+      if (!(error instanceof TransientFailure) || !options.apply || attempt >= waits.length) throw error;
+      await wait(waits[attempt]);
+    }
+  }
+}
+
 if (import.meta.main) {
   try {
-    const data = collect(sourceDir());
-    const state = publish(data, {
+    const { data, state, attempts } = await publishWithRetry(() => collect(sourceDir()), {
       apply: process.argv.includes('--apply'),
       initialize: process.argv.includes('--initialize'),
     });
     console.log(
-      `[Pages] ${new Date().toISOString()} ${data.reports.at(-1)!.week} · ${data.cards.length}개 · ${state}`,
+      `[Pages] ${new Date().toISOString()} ${data.reports.at(-1)!.week} · ${data.cards.length}개 · ${state} · 시도 ${attempts}회`,
     );
   } catch (error) {
     // Log only the type and paths of rejected fields, never Markdown or API response bodies.
