@@ -1,0 +1,260 @@
+---
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronRight,
+  Copy,
+  Star,
+  BookOpen,
+  MessagesSquare,
+  FlaskConical,
+  ChevronDown,
+} from '@lucide/astro';
+import Site from '../../layouts/Site.astro';
+import Save from '../../components/Save.astro';
+import Share from '../../components/Share.astro';
+import SourceList from '../../components/SourceList.astro';
+import { checkNames } from '../../lib/schema';
+import { hypotheses } from '../../data/questions';
+import {
+  ideas,
+  relatedReports,
+  weekLabel,
+  reportHref,
+  ideaHref,
+  href,
+  type Idea,
+} from '../../lib/library';
+import '../../styles/detail.css';
+export function getStaticPaths() {
+  return ideas.map((item) => ({ params: { slug: item.slug }, props: { item } }));
+}
+interface Props {
+  item: Idea;
+}
+const { item } = Astro.props;
+const related = relatedReports(item);
+const similar = ideas
+  .filter((idea) => idea.category === item.category && idea.slug !== item.slug)
+  .slice(0, 2);
+const questionText = item.questions.map((q, i) => `${i + 1}. ${q}`).join('\n\n');
+const finding = Object.hasOwn(hypotheses, item.slug)
+  ? hypotheses[item.slug]
+  : `${item.offer}. 기대하는 변화는 다음과 같습니다. ${item.benefit}.`;
+const verdicts = item.checks.map((v, i) => {
+  if (v === '모름') return '확인 필요';
+  if (v === '설치형') return '내부 설치 시 가능';
+  return [
+    ['불필요 추정', '필요 추정'],
+    ['가능 추정', '어려움'],
+    ['후보 있음', '특정 어려움'],
+    ['가능 추정', '반출 필요'],
+  ][i][v === '통과' ? 0 : 1];
+});
+---
+
+<Site section="ideas" title={item.title} description={item.summary} image={item.art}>
+  <article class="shell detail">
+    <nav aria-label="현재 위치" class="crumb">
+      <a href={href('#ideas')} data-back>
+        <ArrowLeft size={16} />
+        아이디어 탐색
+      </a>
+      <ChevronRight size={14} />
+      <a href={href(`?category=${encodeURIComponent(item.category)}#ideas`)}>{item.category}</a>
+    </nav>
+    <header class="idea-lead">
+      <div>
+        <div class="tag-line">
+          {item.category}
+          {item.rank && (
+            <span>
+              <Star size={14} fill="currentColor" />
+              이번 주 선정
+            </span>
+          )}
+        </div>
+        <h1>{item.title}</h1>
+        {item.curated && (
+          <p class="english" lang="en">
+            {item.name}
+          </p>
+        )}
+        <p class="lead">{item.summary}</p>
+        <div class="actions">
+          <a class="button" href="#interview">
+            <MessagesSquare size={18} />
+            인터뷰 질문 <ChevronDown size={16} />
+          </a>
+          <Save item={item} />
+          <Share />
+        </div>
+      </div>
+      <img src={item.art} width="764" height="338" alt="" fetchpriority="high" />
+    </header>
+    <div class="detail-grid">
+      <div class="content-column">
+        {item.context && (
+          <section>
+            <h2>리포트에서 찾은 문제</h2>
+            <p>{item.context}</p>
+            <a class="text-link" href="#sources">
+              <BookOpen size={16} />
+              근거 자료 보기 <ChevronDown size={15} />
+            </a>
+          </section>
+        )}
+        <section>
+          <h2>검증할 사업 가설</h2>
+          <p>{finding}</p>
+          <dl class="audience">
+            <div>
+              <dt>예상 고객</dt>
+              <dd>{item.buyer ?? '직무 확인 필요'}</dd>
+            </div>
+            <div>
+              <dt>첫 제품 범위</dt>
+              <dd>{item.scope}</dd>
+            </div>
+          </dl>
+        </section>
+        <section class="experiment">
+          <h2>
+            <FlaskConical size={22} />
+            먼저 해볼 실험
+          </h2>
+          <p>{item.experiment}</p>
+        </section>
+        <section id="interview">
+          <div class="row-title">
+            <h2>인터뷰 질문</h2>
+            <button
+              data-copy="questions"
+              data-message="인터뷰 질문 3개를 복사했습니다."
+              class="text-link enhanced"
+            >
+              <Copy size={16} />
+              질문 복사
+            </button>
+          </div>
+          <p class="note">최근에 겪은 일을 중심으로 대화를 시작해 보세요.</p>
+          <ol class="questions">
+            {item.questions.map((text, i) => (
+              <li>
+                <span aria-hidden="true">0{i + 1}</span>
+                {text}
+              </li>
+            ))}
+          </ol>
+          <pre hidden id="questions">{questionText}</pre>
+        </section>
+        <section>
+          <h2>시작하기 전 확인할 것</h2>
+          <p class="note">자동 분석으로 추정한 결과입니다. 실제 고객과 직접 확인하세요.</p>
+          <ul class="checks">
+            {checkNames.map((check, i) => (
+              <li>
+                {check}
+                <span
+                  class:list={{ unknown: item.checks[i] === '모름', risk: item.checks[i] === '해당' }}
+                >
+                  {verdicts[i]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section id="sources">
+          <h2>근거 자료</h2>
+          <SourceList sources={item.sources} />
+        </section>
+      </div>
+      <aside class="side-column" aria-label="평가 및 관련 보고서">
+        <div class="side-sticky">
+          <div class="score-summary">
+            <div class="row-title">
+              <h2>아이디어 평가</h2>
+              <a class="text-link" href={href('about/#scores')}>
+                평가 기준
+                <ChevronRight size={15} />
+              </a>
+            </div>
+            <dl>
+              {['1인 실행', '수익성', '인수 매력'].map((axis, index) => (
+                <div>
+                  <dt>{axis}</dt>
+                  <dd>
+                    <span class="meter" aria-hidden="true">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <i class:list={{ filled: n <= item.scores[index] }}></i>
+                      ))}
+                    </span>
+                    <strong>{item.scores[index]}</strong> / 5
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p>점수는 후보를 정렬하기 위한 추정치입니다. 실제 수익과 인수 의향은 확인되지 않았습니다.</p>
+          </div>
+          {related.length > 0 && (
+            <div class="appearances">
+              <h2>관련 주간 보고서</h2>
+              <ul>
+                {related.map((r) => (
+                  <li>
+                    <a href={reportHref(r.week)}>
+                      <span>{weekLabel(r.week)}</span>
+                      <small>
+                        {r.top.picks.some((p) => p.slug === item.slug)
+                          ? '상위 후보'
+                          : r.top.ties.includes(item.slug)
+                            ? '공동 순위'
+                            : '자료 수록'}
+                      </small>
+                      <ChevronRight size={16} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
+    {similar.length > 0 && (
+      <div class="also">
+        <div class="row-title">
+          <h2>{item.category} 아이디어</h2>
+          <a href={href('#ideas')} class="text-link">
+            전체 보기 <ArrowRight size={17} />
+          </a>
+        </div>
+        <div class="similar">
+          {similar.map((idea) => (
+            <a href={ideaHref(idea.slug)}>
+              <img src={idea.art} loading="lazy" width="128" height="57" alt="" />
+              {idea.title}
+              <ArrowRight size={17} />
+            </a>
+          ))}
+        </div>
+      </div>
+    )}
+  </article>
+</Site>
+<script>
+  // Go back to the same search and its original scroll position where possible.
+  const back = document.querySelector<HTMLAnchorElement>('[data-back]')!;
+  if (document.referrer) {
+    const previous = new URL(document.referrer);
+    if (previous.origin === location.origin && previous.pathname === back.pathname) {
+      back.href = previous.href;
+      back.addEventListener('click', (event) => {
+        if (!event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && history.length > 1) {
+          event.preventDefault();
+          history.back();
+        }
+      });
+    }
+  }
+</script>

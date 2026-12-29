@@ -11,10 +11,15 @@ coverage/
 *.log
 *.tmp
 # Only the projected data file belongs in this repository.
+/data/*
+!/data/public.json
+/bin/
 candidates/
-reports/*.md
+/reports/
 private/
 logs/
+manual/
+*.original
 config.local.yaml
 *.db
 *.sqlite*

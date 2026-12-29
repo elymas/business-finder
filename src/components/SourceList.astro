@@ -1,0 +1,143 @@
+---
+import { ArrowUpRight, Lightbulb } from '@lucide/astro';
+import { firmName, translated, forSource, ideaHref } from '../lib/library';
+import { themes, type Source } from '../lib/schema';
+interface Props {
+  sources: Source[];
+  showRelated?: boolean;
+}
+const { sources, showRelated = false } = Astro.props;
+// Checked on 2026-12-29. Preserve the citation and its original URL in the
+// snapshot without making a known 404 the reader's destination.
+const unavailable = new Set([
+  'https://www.capgemini.com/insights/expert-perspectives/the-overlooked-opportunity-in-agentic-commerce/',
+]);
+---
+
+<ul class="sources">
+  {sources.map((source) => {
+    const title = translated(source);
+    const related = showRelated && source.url ? forSource.get(source.url) : null;
+    const missing = source.url && unavailable.has(source.url);
+    const url = missing ? undefined : (source.url ?? undefined);
+    const Tag = url ? 'a' : 'div';
+    return (
+      <li data-firm={source.firm} data-themes={source.codes.join(' ')}>
+        <Tag
+          class="source"
+          href={url}
+          target={url ? '_blank' : undefined}
+          rel={url ? 'noreferrer noopener' : undefined}
+        >
+          <div class="entry">
+            <div class="source-by">
+              {firmName(source)}
+              <span>·</span>
+              {source.coverage === '미상' ? '수집 범위 미상' : source.coverage + ' 기준'}
+              {showRelated && source.codes.length > 0 && (
+                <small>{source.codes.map((code) => themes[code]).join(' · ')}</small>
+              )}
+            </div>
+            <strong>{title}</strong>
+            {title !== source.title && <span class="original">{source.title}</span>}
+            {!source.url && <small>원문 주소 미확인</small>}
+            {missing && <small>발행사 페이지를 찾을 수 없습니다. 2026.12.29 확인</small>}
+          </div>
+          {url && (
+            <>
+              <span class="sr-only">원문 새 창에서 열기</span>
+              <ArrowUpRight size={20} />
+            </>
+          )}
+        </Tag>
+        {related &&
+          related.map((item) => (
+            <a class="related" href={ideaHref(item.slug)}>
+              <Lightbulb size={15} />
+              연결된 아이디어 · {item.title}
+            </a>
+          ))}
+      </li>
+    );
+  })}
+</ul>
+<style>
+  .sources {
+    list-style: none;
+    padding: 0;
+  }
+  li {
+    border-top: 1px solid var(--divider);
+    padding: 18px 0;
+  }
+  li:last-child {
+    border-bottom: 1px solid var(--divider);
+  }
+  .source {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    justify-content: space-between;
+    color: var(--ink);
+  }
+  .source :global(svg) {
+    color: var(--brand);
+  }
+  .entry {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .source-by {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 7px;
+    font-size: 13px;
+    color: var(--brand);
+    font-weight: 640;
+  }
+  strong {
+    font-size: 17px;
+    line-height: 1.55;
+    letter-spacing: -0.022em;
+  }
+  .source-by small {
+    font-size: 12px;
+    letter-spacing: -0.015em;
+    font-weight: 480;
+    padding-left: 3px;
+  }
+  .original,
+  small {
+    font-size: 14px;
+    line-height: 1.54;
+    word-break: normal;
+    overflow-wrap: break-word;
+    color: var(--sub);
+    letter-spacing: 0.002em;
+  }
+  a.source:hover strong,
+  a.related:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    color: var(--brand);
+  }
+  .related {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--brand);
+    font-weight: 600;
+  }
+  @media (max-width: 540px) {
+    strong {
+      font-size: 16px;
+    }
+    .original {
+      font-size: 13px;
+    }
+  }
+</style>

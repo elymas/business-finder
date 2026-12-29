@@ -1,0 +1,22 @@
+---
+import { Bookmark } from '@lucide/astro';
+import type { Idea } from '../lib/library';
+interface Props {
+  item: Idea;
+  compact?: boolean;
+}
+const { item, compact = false } = Astro.props;
+---
+
+<button
+  type="button"
+  class:list={['enhanced', 'save', compact ? 'icon-button save-small' : 'button secondary']}
+  data-save={item.slug}
+  data-name={item.title}
+  aria-label={item.title + ' 저장'}
+  aria-pressed="false"
+  title="저장"
+>
+  <Bookmark size={compact ? 19 : 17} stroke-width={1.8} />
+  {!compact && <span>저장</span>}
+</button>

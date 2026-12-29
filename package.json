@@ -1,0 +1,52 @@
+{
+  "name": "business-finder",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "글로벌 리포트에서 발굴한 1인 창업 아이디어와 주간 보고서",
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "packageManager": "pnpm@10.29.3",
+  "scripts": {
+    "dev": "astro dev",
+    "preview": "astro preview",
+    "sync": "node scripts/sync.ts",
+    "check": "astro check",
+    "test": "node --test tests/*.test.ts",
+    "build": "pnpm check && astro build && node scripts/check-dist.ts",
+    "test:e2e": "playwright test",
+    "format": "prettier --write src scripts tests *.mjs *.ts .github/workflows/*.yml",
+    "publish:check": "node scripts/publish.ts",
+    "publish:data": "node scripts/publish.ts --apply",
+    "hook": "node scripts/hook.ts"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "3.7.8",
+    "@fontsource-variable/fraunces": "6.0.2",
+    "@lucide/astro": "1.96.0",
+    "astro": "7.5.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
+    "prettier": "3.10.3",
+    "prettier-plugin-astro": "1.1.2",
+    "typescript": "6.0.2",
+    "parse5": "8.1.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp"
+    ],
+    "overrides": {
+      "svgo>css-select": "7.0.0",
+      "svgo>css-what": "8.1.0"
+    }
+  }
+}

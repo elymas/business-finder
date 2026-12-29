@@ -1,0 +1,116 @@
+---
+import {
+  Search,
+  LayoutGrid,
+  List,
+  ChevronDown,
+  ArrowDownWideNarrow,
+  SearchX,
+  Star,
+  X,
+} from '@lucide/astro';
+import Site from '../layouts/Site.astro';
+import Cover from '../components/Cover.astro';
+import IdeaCard from '../components/IdeaCard.astro';
+import { categories } from '../data/editorial';
+import { ideas, latest } from '../lib/library';
+import '../styles/cards.css';
+import '../styles/explorer.css';
+const fields = categories.filter((c) => ideas.some((v) => v.category === c));
+---
+
+<Site section="ideas" title="아이디어 탐색">
+  <Cover />
+  <section class="shell explorer" aria-labelledby="ideas-title" id="ideas">
+    <div class="explore-heading">
+      <h2 id="ideas-title">
+        아이디어 탐색{' '}
+        <span class="number" data-results>
+          {ideas.length}
+        </span>
+      </h2>
+      <div class="search-box enhanced" role="search">
+        <Search size={19} stroke-width={1.8} />
+        <input
+          id="query"
+          aria-label="아이디어 검색"
+          placeholder="아이디어, 키워드 검색"
+          type="search"
+          autocomplete="off"
+          maxlength="100"
+        />
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+      <label class="sort enhanced">
+        <span class="sr-only">정렬 순서</span>
+        <ArrowDownWideNarrow size={17} />
+        <select id="order">
+          <option value="weekly">추천순</option>
+          <option value="recent">최근 자료순</option>
+          <option value="total">종합 점수순</option>
+          <option value="solo">1인 실행순</option>
+          <option value="revenue">수익성순</option>
+          <option value="acquisition">인수 매력순</option>
+          <option value="title">이름순</option>
+        </select>
+        <ChevronDown size={15} />
+      </label>
+    </div>
+    <div class="filter-row enhanced">
+      <div class="filters" role="group" aria-label="아이디어 분류">
+        <button data-filter="" aria-pressed="true">
+          전체
+        </button>
+        {latest.top.picks.length > 0 && (
+          <button data-filter="weekly" aria-pressed="false">
+            <Star size={14} stroke-width={1.9} />
+            이번 주 선정
+          </button>
+        )}
+        {fields.map((field) => (
+          <button data-filter={field} aria-pressed="false">
+            {field}
+          </button>
+        ))}
+      </div>
+      <div class="view-switch" role="group" aria-label="보기 방식">
+        <button data-view="grid" aria-pressed="true" aria-label="카드 보기" title="카드 보기">
+          <LayoutGrid size={19} />
+        </button>
+        <button data-view="list" aria-pressed="false" aria-label="목록 보기" title="목록 보기">
+          <List size={21} />
+        </button>
+      </div>
+    </div>
+    <div id="source-week" hidden>
+      <span></span>
+      <button type="button" aria-label="자료 주차 필터 해제">
+        <X size={16} />
+      </button>
+    </div>
+    <div class="sr-only" role="status" id="search-status"></div>
+    <div class="cards" id="results">
+      {ideas.map((item, index) => (
+        <IdeaCard item={item} index={index} />
+      ))}
+    </div>
+    <div class="empty" id="empty-results" hidden>
+      <SearchX size={36} />
+      <h3>조건에 맞는 아이디어가 없습니다</h3>
+      <p>다른 검색어를 입력하거나 분야를 바꿔 보세요.</p>
+      <button id="clear" class="button secondary">
+        검색과 필터 초기화
+      </button>
+    </div>
+    <div class="more enhanced" hidden>
+      <button class="button secondary" id="more">
+        더 보기 <span></span>
+        <ChevronDown size={17} />
+      </button>
+    </div>
+  </section>
+</Site>
+<script>
+  import { explore } from '../scripts/explorer';
+  explore();
+</script>

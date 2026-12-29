@@ -1,0 +1,140 @@
+---
+import { Bookmark, Rss, ArrowUp, Check, X } from '@lucide/astro';
+import { href, ideas } from '../lib/library';
+import '@fontsource-variable/fraunces/wght.css';
+import '../styles/global.css';
+import textFont from '../assets/BeaconSans.woff2?url';
+
+interface Props {
+  title: string;
+  description?: string;
+  section?: 'ideas' | 'reports' | 'about' | 'saved';
+  image?: string;
+  noindex?: boolean;
+}
+const {
+  title,
+  description = '전 세계 컨설팅 리포트에서 찾은 1인 창업 아이디어를 매주 공유합니다. 근거를 읽고, 작은 실험과 고객 인터뷰로 직접 확인해 보세요.',
+  section,
+  image = href('art/coast.webp'),
+  noindex = false,
+} = Astro.props;
+const canonical = new URL(
+  Astro.url.pathname.endsWith('/404/') ? href('404.html') : Astro.url.pathname,
+  Astro.site,
+);
+const name = `${title} · Business Finder`;
+const links = [
+  ['ideas', '아이디어 탐색', href()],
+  ['reports', '주간 보고서', href('reports/')],
+  ['about', '소개', href('about/')],
+];
+---
+
+<!doctype html>
+<html lang="ko" id="top">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{name}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#fffdf8" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={href('binoculars.svg')} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Business Finder 주간 보고서"
+      href={href('feed.xml')}
+    />
+    <meta
+      property="og:type"
+      content={/\/(?:ideas|reports)\/[^/]+\/$/.test(canonical.pathname) ? 'article' : 'website'}
+    />
+    <meta property="og:site_name" content="Business Finder" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={name} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL(image, Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" as="font" href={textFont} type="font/woff2" crossorigin="anonymous" />
+    <slot name="head" />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+  <body>
+    <a href="#content" class="skip">
+      본문으로 이동
+    </a>
+    <header class="site-header">
+      <div class="shell header-row">
+        <a href={href()} class="masthead" aria-label="Business Finder 홈">
+          <img src={href('binoculars.svg')} width="40" height="35" alt="" />
+          Business Finder
+        </a>
+        <nav aria-label="메인 메뉴">
+          {links.map(([key, name, url]) => (
+            <a href={url} aria-current={section === key ? 'page' : undefined}>
+              {name}
+            </a>
+          ))}
+        </nav>
+        <a
+          href={href('saved/')}
+          class="saved-link"
+          aria-current={section === 'saved' ? 'page' : undefined}
+        >
+          <Bookmark size={18} />
+          저장함
+          <span data-count data-ids={ideas.map((i) => i.slug).join(' ')} class="enhanced">
+            0
+          </span>
+        </a>
+      </div>
+    </header>
+    <main id="content" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="shell foot-row">
+        <div>
+          <a href={href()} class="masthead">
+            <img src={href('binoculars.svg')} width="30" height="27" loading="lazy" alt="" />
+            Business Finder
+          </a>
+          <p>AI가 분석한 사업 가설입니다. 실행 전 원문과 실제 고객의 의견을 확인하세요.</p>
+        </div>
+        <div class="foot-links">
+          <a href={href('about/')}>평가 기준</a>
+          <a href={href('feed.xml')}>
+            <Rss size={15} /> RSS
+          </a>
+          <a class="icon-button" href="#top" aria-label="맨 위로">
+            <ArrowUp size={19} />
+          </a>
+        </div>
+      </div>
+    </footer>
+    <div class="toast" role="status" aria-live="polite" aria-atomic="true">
+      <Check size={18} />
+      <span></span>
+    </div>
+    <dialog class="copy-dialog" aria-labelledby="copy-title">
+      <form method="dialog">
+        <button class="icon-button" aria-label="닫기">
+          <X size={20} />
+        </button>
+        <h2 id="copy-title">직접 복사하기</h2>
+        <p>아래 내용을 선택해 복사하세요.</p>
+        <textarea readonly rows="7" aria-label="복사할 내용"></textarea>
+      </form>
+    </dialog>
+    <script>
+      import { initCommon } from '../scripts/common';
+      initCommon();
+    </script>
+  </body>
+</html>

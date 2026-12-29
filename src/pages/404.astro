@@ -1,0 +1,25 @@
+---
+import Site from '../layouts/Site.astro';
+import { href } from '../lib/library';
+---
+
+<Site title="페이지를 찾을 수 없습니다" noindex>
+  <div class="shell empty">
+    <img src={href('binoculars.svg')} width="76" height="66" alt="" />
+    <h1>페이지를 찾을 수 없습니다</h1>
+    <p>주소가 바뀌었거나 더 이상 공개하지 않는 자료입니다.</p>
+    <a class="button" href={href()}>
+      아이디어 탐색으로 돌아가기
+    </a>
+  </div>
+</Site>
+<style>
+  .empty {
+    border: 0;
+    margin: 6vh auto;
+  }
+  .empty h1 {
+    font-size: 30px;
+    color: var(--ink);
+  }
+</style>

@@ -1,0 +1,61 @@
+---
+import { Star } from '@lucide/astro';
+import { ideaHref, firmName, type Idea } from '../lib/library';
+import Save from './Save.astro';
+interface Props {
+  item: Idea;
+  index: number;
+  savedPage?: boolean;
+}
+const { item, index, savedPage = false } = Astro.props;
+---
+
+<article
+  class="idea-card"
+  data-id={item.slug}
+  data-index={index}
+  data-category={item.category}
+  data-weeks={item.weeks.join(' ')}
+  data-score={item.scores.join(',')}
+  data-pick={item.rank || undefined}
+  data-keywords={item.keywords}
+  hidden={savedPage}
+>
+  <div class="card-art">
+    <img
+      src={item.art}
+      alt=""
+      width="764"
+      height="338"
+      loading={index < 3 && !savedPage ? 'eager' : 'lazy'}
+    />
+  </div>
+  <Save item={item} compact />
+  <div class="card-copy">
+    <div class="card-meta">
+      <span>{item.category}</span>
+      <span class="source-name">{firmName(item.sources[0])}</span>
+      {item.rank && (
+        <span class="pick">
+          <Star size={13} fill="currentColor" stroke-width={1.4} />
+          이번 주 선정
+        </span>
+      )}
+    </div>
+    <h3>
+      <a href={ideaHref(item.slug)}>{item.title}</a>
+    </h3>
+    <p>{item.summary}</p>
+  </div>
+  <dl class="card-scores" aria-label="다섯 점 만점 평가">
+    {['1인 실행', '수익성', '인수 매력'].map((axis, i) => (
+      <div>
+        <dt>{axis}</dt>
+        <dd>
+          {item.scores[i]}
+          <span>/5</span>
+        </dd>
+      </div>
+    ))}
+  </dl>
+</article>

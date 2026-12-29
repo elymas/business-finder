@@ -1,0 +1,302 @@
+---
+import { ArrowRight, Rss, CalendarDays } from '@lucide/astro';
+import Site from '../../layouts/Site.astro';
+import { reports, href, reportHref, issueCopy, weekLabel, printDate } from '../../lib/library';
+---
+
+<Site
+  section="reports"
+  title="주간 보고서"
+  description="매주 선별한 사업 아이디어와 그 주에 새로 읽은 글로벌 컨설팅 리포트를 주차별로 살펴보세요."
+  image={href('art/journal.webp')}
+>
+  <div class="shell archive">
+    <header class="archive-heading">
+      <img alt="" src={href('art/journal.webp')} width="1800" height="600" fetchpriority="high" />
+      <div>
+        <h1>주간 보고서</h1>
+        <p>매주 눈여겨본 사업 아이디어와 그 배경이 된 시장의 변화를 전합니다.</p>
+        <a href={href('feed.xml')} class="text-link">
+          <Rss size={16} />
+          RSS 구독
+        </a>
+      </div>
+    </header>
+    <div class="archive-title">
+      <h2>
+        모든 보고서 <span>{reports.length}</span>
+      </h2>
+      <span>
+        <CalendarDays size={16} />
+        매주 토요일 업데이트
+      </span>
+    </div>
+    <ol>
+      {reports.map((r, i) => {
+        const { title, lead } = issueCopy(r);
+        return (
+          <li>
+            <div class="issue-week">
+              <span>{weekLabel(r.week)}</span>
+              <time datetime={r.date}>{printDate(r.date)}</time>
+            </div>
+            <div class="issue-copy">
+              <div class="tag-line">
+                {!i && <strong>최신호</strong>}
+                상위 후보 {r.top.picks.length}개 <i /> 새로 선별한 자료 {r.signals.length}건
+              </div>
+              <h3>
+                <a href={reportHref(r.week)}>{title}</a>
+              </h3>
+              <p>{lead}</p>
+            </div>
+            <span class="arrow">
+              <ArrowRight size={22} stroke-width={1.7} />
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+</Site>
+<style>
+  .archive {
+    --max: 1100px;
+  }
+  .archive-heading {
+    border-radius: 19px;
+    background: #fff3d8;
+    isolation: isolate;
+    position: relative;
+    margin: 42px 0 52px;
+    overflow: hidden;
+    min-height: 260px;
+    padding: 47px 5%;
+    display: flex;
+    align-items: center;
+  }
+  .archive-heading img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    object-position: 55% 54%;
+  }
+  .archive-heading div {
+    max-width: 45%;
+  }
+  h1 {
+    font: 800 clamp(36px, 3.4vw, 48px)/1.2 var(--serif);
+    color: var(--deep);
+    letter-spacing: -0.045em;
+  }
+  .archive-heading p {
+    margin-top: 16px;
+    max-width: 350px;
+    font-size: 17px;
+    color: var(--body);
+  }
+  .archive-heading .text-link {
+    margin-top: 14px;
+  }
+  .archive-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  h2 {
+    font-size: 25px;
+  }
+  h2 span {
+    font-size: 20px;
+    margin-left: 4px;
+    color: var(--brand);
+  }
+  .archive-title > span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14px;
+    color: var(--sub);
+  }
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid #829492;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 19% 1fr 52px;
+    align-items: center;
+    gap: 20px;
+    padding: 34px 10px 34px 0;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+  }
+  .issue-week {
+    display: grid;
+    gap: 5px;
+    align-self: start;
+  }
+  .issue-week span {
+    color: var(--deep);
+    font-size: 19px;
+    font-weight: 710;
+  }
+  time {
+    color: var(--sub);
+    font-size: 14px;
+    letter-spacing: 0.015em;
+  }
+  .tag-line {
+    font-size: 14px;
+    font-weight: 560;
+  }
+  .tag-line strong {
+    background: var(--brand);
+    color: white;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 12px;
+  }
+  .tag-line i {
+    width: 3px;
+    height: 3px;
+    background: #758987;
+    border-radius: 50%;
+  }
+  h3 {
+    font-size: clamp(22px, 2vw, 27px);
+    line-height: 1.35;
+    letter-spacing: -0.04em;
+    margin: 9px 0 10px;
+  }
+  h3 a:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .issue-copy p {
+    max-width: 680px;
+    color: var(--body);
+    line-height: 1.75;
+  }
+  .arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d5dcd4;
+    border-radius: 50%;
+    height: 48px;
+    width: 48px;
+    color: var(--brand);
+  }
+  li:has(a:hover) h3 {
+    color: var(--brand);
+  }
+  li:has(a:hover) .arrow {
+    background: var(--brand);
+    color: white;
+  }
+  @media (max-width: 800px) {
+    .archive-heading {
+      margin: 26px 0 35px;
+      min-height: 215px;
+      padding: 27px 5%;
+    }
+    li {
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      padding: 25px 0;
+    }
+    .issue-week {
+      display: flex;
+      gap: 10px;
+      grid-column: 1/-1;
+      align-items: center;
+    }
+    time {
+      font-size: 13px;
+    }
+    .issue-week span {
+      font-size: 16px;
+    }
+    .archive-heading p {
+      font-size: 16px;
+    }
+    .arrow {
+      width: 40px;
+      height: 40px;
+    }
+  }
+  @media (max-width: 570px) {
+    .archive-heading {
+      min-height: 235px;
+      padding: 25px 21px;
+      align-items: start;
+    }
+    .archive-heading img {
+      object-position: 55% center;
+    }
+    .archive-heading:before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(
+        90deg,
+        #fff1da 4%,
+        #fff1daf7 31%,
+        #fff1dae0 47%,
+        #fff1daa0 56%,
+        transparent 73%
+      );
+    }
+    .archive-heading div {
+      max-width: 62%;
+    }
+    h1 {
+      font-size: 30px;
+    }
+    .archive-heading p {
+      font-size: 15px;
+    }
+    .archive-heading .text-link {
+      font-size: 14px;
+      margin-top: 10px;
+    }
+    h2 {
+      font-size: 21px;
+    }
+    .archive-title > span {
+      font-size: 12px;
+    }
+    .issue-copy {
+      grid-column: 1/-1;
+    }
+    .tag-line {
+      font-size: 13px;
+    }
+    h3 {
+      font-size: 21px;
+    }
+    .issue-copy p {
+      font-size: 15px;
+    }
+    .arrow {
+      position: absolute;
+      right: 0;
+      top: 20px;
+      width: 32px;
+      height: 32px;
+    }
+    .arrow :global(svg) {
+      width: 16px;
+    }
+  }
+</style>
