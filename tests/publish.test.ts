@@ -82,7 +82,7 @@ const original = `#!/bin/zsh
 set -euo pipefail
 umask 077
 cd "$BF_FIXTURE"
-exec /usr/bin/env -i HOME="$HOME" USER="$USER" PATH=/usr/bin:/bin /bin/sh "$PWD/fake-source" -m bizfinder "\${@:-run}"
+exec /usr/bin/env -i HOME=/tmp USER=fixture PATH=/usr/bin:/bin /bin/sh "$PWD/fake-source" -m bizfinder "\${@:-run}"
 `;
 test('reversible adapter runs only after successful no-argument collection, even with paths containing spaces', (t) => {
   const { root } = fixture(t);
@@ -102,6 +102,9 @@ if [ -f fail-collection ]; then exit 2; fi
     path,
     `import {appendFileSync,existsSync,realpathSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {userInfo} from 'node:os';
+assert.equal(process.env.USER,userInfo().username);
+assert.equal(process.env.HOME,userInfo().homedir);
 assert.equal(process.argv[2],'--apply');
 assert.equal(realpathSync(process.env.BF_SOURCE),process.cwd());
 assert.equal(process.env.GH_PROMPT_DISABLED,'1');
@@ -115,8 +118,7 @@ if(existsSync('fail-publish'))process.exit(7);
     spawnSync(shell, [wrapper, ...args], {
       encoding: 'utf8',
       env: {
-        ...process.env,
-        USER: 'tester',
+        PATH: '/usr/bin:/bin:/usr/sbin:/sbin',
         BF_FIXTURE: root,
         UNRELATED_SECRET: 'secret',
       },

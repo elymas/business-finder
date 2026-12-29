@@ -12,10 +12,13 @@ import {
   chmodSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { homedir } from 'node:os';
+import { userInfo } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { sourceDir } from './collect.ts';
 
+// A user LaunchAgent may have no USER in its inherited environment.
+// Resolve the owner at installation, as the collector does for its own command.
+const owner = userInfo();
 const begin = '# BEGIN business-finder-pages';
 const end = '# END business-finder-pages';
 const digest = (v: string | Uint8Array) => createHash('sha256').update(v).digest('hex');
@@ -41,7 +44,7 @@ export function renderWrapper(original: string, runtime: Runtime) {
 ${begin}
 # Only the existing no-argument weekly entry point publishes new public data.
 if (( $# == 0 )); then
-  if ! /usr/bin/env -i HOME="$HOME" USER="$USER" \\
+  if ! /usr/bin/env -i HOME=${quote(owner.homedir)} USER=${quote(owner.username)} \\
     PATH=${quote(runtime.ghDir + ':/usr/bin:/bin:/usr/sbin')} LANG=ko_KR.UTF-8 TZ=Asia/Seoul \\
     BF_SOURCE="$PWD" GH_PROMPT_DISABLED=1 \\
     ${quote(runtime.node)} ${quote(runtime.file)} --apply; then
@@ -122,7 +125,7 @@ export function disconnect(root: string, state: ReturnType<typeof inspect>) {
 
 async function run() {
   const root = sourceDir();
-  const store = join(homedir(), '.local', 'share', 'business-finder-pages');
+  const store = join(owner.homedir, '.local', 'share', 'business-finder-pages');
   const state = inspect(root, store);
   const mode = process.argv[2] ?? '--status';
   if (mode === '--status') {
@@ -166,8 +169,8 @@ async function run() {
     cwd: root,
     timeout: 145000,
     env: {
-      HOME: homedir(),
-      USER: process.env.USER,
+      HOME: owner.homedir,
+      USER: owner.username,
       PATH: ghDir + ':/usr/bin:/bin:/usr/sbin',
       LANG: 'ko_KR.UTF-8',
       TZ: 'Asia/Seoul',
