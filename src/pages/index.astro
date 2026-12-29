@@ -64,7 +64,7 @@ const fields = categories.filter((c) => ideas.some((v) => v.category === c));
         {latest.top.picks.length > 0 && (
           <button data-filter="weekly" aria-pressed="false">
             <Star size={14} stroke-width={1.9} />
-            이번 주 선정
+            누적 상위 5개
           </button>
         )}
         {fields.map((field) => (
