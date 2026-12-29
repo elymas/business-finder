@@ -1,0 +1,20 @@
+.local/
+node_modules/
+.astro/
+dist/
+test-results/
+playwright-report/
+coverage/
+.DS_Store
+.env
+.env.*
+*.log
+*.tmp
+# Only the projected data file belongs in this repository.
+candidates/
+reports/*.md
+private/
+logs/
+config.local.yaml
+*.db
+*.sqlite*
