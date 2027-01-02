@@ -1689,6 +1689,178 @@
         "unverified": 2,
         "warnings": 1
       }
+    },
+    {
+      "week": "2026-W53",
+      "date": "2027-01-02",
+      "top": {
+        "picks": [
+          {
+            "slug": "fincontent-review-queue",
+            "scores": [
+              3,
+              2,
+              3
+            ]
+          },
+          {
+            "slug": "proof-of-value-proposal-drafter",
+            "scores": [
+              3,
+              3,
+              2
+            ]
+          },
+          {
+            "slug": "agent-build-permit-check",
+            "scores": [
+              2,
+              2,
+              3
+            ]
+          },
+          {
+            "slug": "call-center-ai-metrics",
+            "scores": [
+              3,
+              2,
+              2
+            ]
+          },
+          {
+            "slug": "dc-grid-delay-check",
+            "scores": [
+              2,
+              3,
+              2
+            ]
+          }
+        ],
+        "ties": [
+          "deposit-drift-watch",
+          "failed-automation-rule-review",
+          "quote-config-assist",
+          "retired-app-payment-check",
+          "safety-stock-drift-watch"
+        ]
+      },
+      "previousMonth": {
+        "month": "2026-12",
+        "top": {
+          "picks": [
+            {
+              "slug": "fincontent-review-queue",
+              "scores": [
+                3,
+                2,
+                3
+              ]
+            },
+            {
+              "slug": "proof-of-value-proposal-drafter",
+              "scores": [
+                3,
+                3,
+                2
+              ]
+            },
+            {
+              "slug": "agent-build-permit-check",
+              "scores": [
+                2,
+                2,
+                3
+              ]
+            },
+            {
+              "slug": "call-center-ai-metrics",
+              "scores": [
+                3,
+                2,
+                2
+              ]
+            },
+            {
+              "slug": "dc-grid-delay-check",
+              "scores": [
+                2,
+                3,
+                2
+              ]
+            }
+          ],
+          "ties": [
+            "deposit-drift-watch",
+            "failed-automation-rule-review",
+            "quote-config-assist",
+            "retired-app-payment-check",
+            "safety-stock-drift-watch"
+          ]
+        }
+      },
+      "signals": [
+        {
+          "firm": "deloitte_kr",
+          "title": "에이전틱 AI 시대, 오프라인 매장 고객경험의 재설계 | Deloitte Korea",
+          "url": "https://www.deloitte.com/kr/ko/Industries/consumer/perspectives/agentic-ai-retail-cx",
+          "codes": [
+            "D3"
+          ],
+          "coverage": "전문"
+        },
+        {
+          "firm": "deloitte_kr",
+          "title": "2026년 12월 뉴스레터 | 기업지배기구발전센터 | Deloitte Korea",
+          "url": "https://www.deloitte.com/kr/ko/services/firmwide-integrated-services/perspectives/ccg-newsletter-2026-12",
+          "codes": [
+            "D2"
+          ],
+          "coverage": "요약"
+        },
+        {
+          "firm": "bcg",
+          "title": "How the AI Compute Shortage Will Create Winners and Losers",
+          "url": "https://www.bcg.com/publications/2026/ai-data-center-supply-demand-outlook",
+          "codes": [
+            "D5"
+          ],
+          "coverage": "전문"
+        },
+        {
+          "firm": "bcg",
+          "title": "Reimagining On-Shelf Availability with Agentic AI",
+          "url": "https://www.bcg.com/publications/2026/agentic-ai-retail-on-shelf-availability",
+          "codes": [
+            "D3"
+          ],
+          "coverage": "전문"
+        },
+        {
+          "firm": "bcg",
+          "title": "The AI-Assisted Insurance Advisor",
+          "url": "https://www.bcg.com/publications/2026/ai-boosts-insurance-advisor-productivity",
+          "codes": [
+            "D1"
+          ],
+          "coverage": "전문"
+        },
+        {
+          "firm": "bcg",
+          "title": "Today’s Threats Demand a Holistic Approach to Energy Security",
+          "url": "https://www.bcg.com/publications/2026/countries-strengthen-energy-security",
+          "codes": [
+            "D5"
+          ],
+          "coverage": "전문"
+        }
+      ],
+      "review": {
+        "missing": 0,
+        "pending": 74,
+        "mismatched": 2,
+        "unverified": 0,
+        "warnings": 1
+      }
     }
   ]
 }
